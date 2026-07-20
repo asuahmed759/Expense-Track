@@ -1,8 +1,8 @@
-venv/
-expense_tracker.db
+expensevenv/
 __pycache__/
 *.pyc
 *.pyo
+*.db
 .env
 .DS_Store
 .claude/plans/
