@@ -1,8 +1,20 @@
-from flask import Flask, render_template
+import os
+import re
 
-from database.db import get_db, init_db, seed_db
+from flask import Flask, redirect, render_template, request, session, url_for
+
+from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
 
 app = Flask(__name__)
+
+# Dev-only fallback secret key — DO NOT use this value in production.
+# Always set SPENDLY_SECRET_KEY in the real environment; this constant exists
+# only so the app runs out-of-the-box for local development/grading.
+DEV_ONLY_SECRET_KEY = "spendly-dev-only-insecure-secret-key-do-not-use-in-prod"
+
+app.secret_key = os.environ.get("SPENDLY_SECRET_KEY", DEV_ONLY_SECRET_KEY)
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 # ------------------------------------------------------------------ #
@@ -14,9 +26,41 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip()
+    password = request.form.get("password", "")
+
+    if not name:
+        return render_template(
+            "register.html", error="Please enter your name.", name=name, email=email
+        )
+
+    if not EMAIL_RE.match(email):
+        return render_template(
+            "register.html", error="Please enter a valid email address.", name=name, email=email
+        )
+
+    if len(password) < 8:
+        return render_template(
+            "register.html",
+            error="Password must be at least 8 characters long.",
+            name=name,
+            email=email,
+        )
+
+    if get_user_by_email(email) is not None:
+        return render_template(
+            "register.html", error="An account with that email already exists.", name=name, email=email
+        )
+
+    user_id = create_user(name, email, password)
+    session["user_id"] = user_id
+    return redirect(url_for("landing"))
 
 
 @app.route("/login")
