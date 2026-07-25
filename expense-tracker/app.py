@@ -99,13 +99,49 @@ def logout():
     return redirect(url_for("landing"))
 
 
-# ------------------------------------------------------------------ #
-# Placeholder routes — students will implement these                  #
-# ------------------------------------------------------------------ #
-
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    user = {
+        "name": "Demo User",
+        "email": "demo@spendly.com",
+        "initials": "DU",
+        "member_since": "March 2025",
+    }
+
+    stats = {
+        "total_spent": "$8,420.50",
+        "transaction_count": 24,
+        "top_category": "Food",
+    }
+
+    transactions = [
+        {"date": "2026-07-22", "description": "Grocery run", "category": "Food", "amount": "$1,245.00"},
+        {"date": "2026-07-20", "description": "Cab to airport", "category": "Transport", "amount": "$680.00"},
+        {"date": "2026-07-18", "description": "Electricity bill", "category": "Bills", "amount": "$2,100.00"},
+        {"date": "2026-07-15", "description": "Pharmacy", "category": "Health", "amount": "$450.75"},
+        {"date": "2026-07-12", "description": "Movie night", "category": "Entertainment", "amount": "$560.00"},
+        {"date": "2026-07-09", "description": "New shoes", "category": "Shopping", "amount": "$2,399.00"},
+        {"date": "2026-07-05", "description": "Miscellaneous", "category": "Other", "amount": "$185.25"},
+    ]
+
+    categories = [
+        {"name": "Food", "amount": "$2,890.00", "percent": 90, "slug": "food"},
+        {"name": "Bills", "amount": "$2,100.00", "percent": 75, "slug": "bills"},
+        {"name": "Shopping", "amount": "$2,399.00", "percent": 60, "slug": "shopping"},
+        {"name": "Transport", "amount": "$680.00", "percent": 45, "slug": "transport"},
+        {"name": "Entertainment", "amount": "$560.00", "percent": 30, "slug": "entertainment"},
+    ]
+
+    return render_template(
+        "profile.html",
+        user=user,
+        stats=stats,
+        transactions=transactions,
+        categories=categories,
+    )
 
 
 @app.route("/expenses/add")
