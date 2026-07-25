@@ -112,7 +112,7 @@ def profile():
     }
 
     stats = {
-        "total_spent": "$8,420.50",
+        "total_spent": "$8,629.00",
         "transaction_count": 24,
         "top_category": "Food",
     }
@@ -129,8 +129,8 @@ def profile():
 
     categories = [
         {"name": "Food", "amount": "$2,890.00", "percent": 90, "slug": "food"},
-        {"name": "Bills", "amount": "$2,100.00", "percent": 75, "slug": "bills"},
-        {"name": "Shopping", "amount": "$2,399.00", "percent": 60, "slug": "shopping"},
+        {"name": "Shopping", "amount": "$2,399.00", "percent": 75, "slug": "shopping"},
+        {"name": "Bills", "amount": "$2,100.00", "percent": 60, "slug": "bills"},
         {"name": "Transport", "amount": "$680.00", "percent": 45, "slug": "transport"},
         {"name": "Entertainment", "amount": "$560.00", "percent": 30, "slug": "entertainment"},
     ]
