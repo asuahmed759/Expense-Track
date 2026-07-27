@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from werkzeug.security import generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "spendly.db")
+DB_PATH = os.environ.get("SPENDLY_DB_PATH", os.path.join(BASE_DIR, "spendly.db"))
 
 CATEGORIES = [
     "Food", "Transport", "Bills", "Health",
