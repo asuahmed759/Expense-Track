@@ -1,11 +1,18 @@
 import os
 import re
+from datetime import datetime
 
 from flask import Flask, redirect, render_template, request, session, url_for
 
 from werkzeug.security import check_password_hash
 
 from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.queries import (
+    get_category_breakdown,
+    get_recent_transactions,
+    get_summary_stats,
+    get_user_by_id,
+)
 
 app = Flask(__name__)
 
@@ -99,41 +106,99 @@ def logout():
     return redirect(url_for("landing"))
 
 
+def format_currency(amount):
+    """Render a numeric amount as a USD string, e.g. 1245.5 -> "$1,245.50"."""
+    return "${:,.2f}".format(amount or 0)
+
+
+def _initials(name):
+    letters = "".join(part[0] for part in name.split()[:2] if part)
+    return letters.upper() or "?"
+
+
+def _member_since(created_at):
+    """Format a users.created_at value ('YYYY-MM-DD HH:MM:SS') as 'Month YYYY'."""
+    dt = datetime.strptime(created_at.split(".")[0], "%Y-%m-%d %H:%M:%S")
+    return dt.strftime("%B %Y")
+
+
+def _build_transaction_history(user_id):
+    """Return the list of dicts for the transaction-history table.
+
+    Owned by subagent 1 (transaction history). Must return a list of dicts, each with:
+      date (str), description (str), category (str), amount (str, via format_currency)
+    Source: database.queries.get_recent_transactions(user_id).
+    """
+    rows = get_recent_transactions(user_id)
+    return [
+        {
+            "date": row["date"],
+            "description": row["description"],
+            "category": row["category"],
+            "amount": format_currency(row["amount"]),
+        }
+        for row in rows
+    ]
+
+
+def _build_summary_stats(user_id):
+    """Return the dict for the summary-stats row.
+
+    Owned by subagent 2 (summary stats). Must return a dict with:
+      total_spent (str, via format_currency), transaction_count (int),
+      top_category (str, "—" if the user has no expenses)
+    Source: database.queries.get_summary_stats(user_id).
+    """
+    stats = get_summary_stats(user_id)
+    return {
+        "total_spent": format_currency(stats["total_spent"]),
+        "transaction_count": stats["transaction_count"],
+        "top_category": stats["top_category"] if stats["top_category"] is not None else "—",
+    }
+
+
+def _build_category_breakdown(user_id):
+    """Return the list of dicts for the category-breakdown bars.
+
+    Owned by subagent 3 (category breakdown). Must return a list of dicts, each with:
+      name (str), amount (str, via format_currency), percent (int, rounded to the
+      nearest 5 so it maps onto a bar-w-* CSS class), slug (str, category name
+      lowercased — matches the existing cat-badge-*/cat-bar-* CSS classes)
+    Source: database.queries.get_category_breakdown(user_id).
+    """
+    breakdown = get_category_breakdown(user_id)
+    if not breakdown:
+        return []
+
+    return [
+        {
+            "name": item["name"],
+            "amount": format_currency(item["amount"]),
+            "percent": round(item["pct"] / 5) * 5,
+            "slug": item["name"].lower(),
+        }
+        for item in breakdown
+    ]
+
+
 @app.route("/profile")
 def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
 
+    user_id = session["user_id"]
+    user_row = get_user_by_id(user_id)
+
     user = {
-        "name": "Demo User",
-        "email": "demo@spendly.com",
-        "initials": "DU",
-        "member_since": "March 2025",
+        "name": user_row["name"],
+        "email": user_row["email"],
+        "initials": _initials(user_row["name"]),
+        "member_since": _member_since(user_row["created_at"]),
     }
 
-    stats = {
-        "total_spent": "$8,420.50",
-        "transaction_count": 24,
-        "top_category": "Food",
-    }
-
-    transactions = [
-        {"date": "2026-07-22", "description": "Grocery run", "category": "Food", "amount": "$1,245.00"},
-        {"date": "2026-07-20", "description": "Cab to airport", "category": "Transport", "amount": "$680.00"},
-        {"date": "2026-07-18", "description": "Electricity bill", "category": "Bills", "amount": "$2,100.00"},
-        {"date": "2026-07-15", "description": "Pharmacy", "category": "Health", "amount": "$450.75"},
-        {"date": "2026-07-12", "description": "Movie night", "category": "Entertainment", "amount": "$560.00"},
-        {"date": "2026-07-09", "description": "New shoes", "category": "Shopping", "amount": "$2,399.00"},
-        {"date": "2026-07-05", "description": "Miscellaneous", "category": "Other", "amount": "$185.25"},
-    ]
-
-    categories = [
-        {"name": "Food", "amount": "$2,890.00", "percent": 90, "slug": "food"},
-        {"name": "Bills", "amount": "$2,100.00", "percent": 75, "slug": "bills"},
-        {"name": "Shopping", "amount": "$2,399.00", "percent": 60, "slug": "shopping"},
-        {"name": "Transport", "amount": "$680.00", "percent": 45, "slug": "transport"},
-        {"name": "Entertainment", "amount": "$560.00", "percent": 30, "slug": "entertainment"},
-    ]
+    stats = _build_summary_stats(user_id)
+    transactions = _build_transaction_history(user_id)
+    categories = _build_category_breakdown(user_id)
 
     return render_template(
         "profile.html",

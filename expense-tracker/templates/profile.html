@@ -51,6 +51,10 @@
                             <td><span class="cat-badge cat-badge-{{ tx.category|lower }}">{{ tx.category }}</span></td>
                             <td class="data-table-amount">{{ tx.amount }}</td>
                         </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4">No transactions yet</td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -67,6 +71,8 @@
                 </div>
                 <span class="profile-bar-amount">{{ cat.amount }}</span>
             </div>
+            {% else %}
+            <p>No expenses recorded yet.</p>
             {% endfor %}
         </div>
 
