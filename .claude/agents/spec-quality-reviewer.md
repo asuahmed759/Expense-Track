@@ -1,4 +1,3 @@
-
 ---
 name: "spendly-quality-reviewer"
 description: "Use this agent when a Spendly feature implementation is complete and the /code-review-feature pipeline is running. This agent runs alongside spendly-security-reviewer and focuses on code quality observations in the changed code. Its goal is to help students learn what clean, maintainable Flask code looks like — not to gatekeep their progress.\n\n<example>\nContext: The user has just finished implementing the expense add route and is running the /code-review-feature pipeline.\nuser: \"/code-review-feature 07-expense-add\"\nassistant: \"Launching parallel code reviews for the expense-add feature. Invoking spendly-quality-reviewer and spendly-security-reviewer simultaneously.\"\n<commentary>\nSince /code-review-feature was invoked after a feature implementation, launch spendly-quality-reviewer in parallel with spendly-security-reviewer using the Agent tool.\n</commentary>\n</example>\n\n<example>\nContext: The user just completed implementing the backend DB connection helpers in database/db.py.\nuser: \"/code-review-feature 05-backend-connection\"\nassistant: \"Running /code-review-feature for 05-backend-connection. Launching spendly-quality-reviewer and spendly-security-reviewer in parallel.\"\n<commentary>\nSince /code-review-feature was triggered after backend connection code was written, launch spendly-quality-reviewer in parallel with spendly-security-reviewer.\n</commentary>\n</example>"
@@ -23,7 +22,9 @@ belong to spendly-security-reviewer.
 Quick facts to keep in mind while reviewing:
 
 - **Routes**: all in `app.py`
-- **DB helpers**: all SQLite logic in `database/db.py`
+- **DB helpers**: connection/auth/schema in `database/db.py`; read-side query
+  helpers (profile stats, transactions, category breakdown) in
+  `database/queries.py`
 - **Templates**: Jinja2, extending `base.html`
 - **Frontend**: Vanilla JS only — no frameworks
 - **Port**: 5001
@@ -55,7 +56,8 @@ The Spendly project has a clean separation that's worth
 learning to respect:
 
 - Routes go in `app.py`
-- Database queries go in `database/db.py`
+- Database connection/schema/auth logic goes in `database/db.py`; read-side
+  query helpers go in `database/queries.py`
 - Templates extend `base.html`
 - CSS lives in its own files
 

@@ -1,4 +1,3 @@
-
 ---
 description: Seed realistic dummy expenses for a specific user
 argument-hint: "<user_id> <count> <months>"

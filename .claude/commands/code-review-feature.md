@@ -1,4 +1,3 @@
-
 ---
 description: Runs parallel security and quality code 
   review for a specific Spendly feature. Pass the spec 
