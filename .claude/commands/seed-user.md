@@ -1,4 +1,3 @@
-
 ---
 description: Create a single dummy user in the database
 allowed-tools: Read, Bash(python3:*)
@@ -11,7 +10,7 @@ Then write and run a Python script using Bash that:
 1. Generates a realistic random  USA user using your
    own knowledge of common names across USA regions:
 
-   - Name: a realistic Indian first + last name
+   - Name: a realistic USA first + last name
    - Email: derived from the name with a random 2-3 digit
      number suffix (e.g. xyzali777@gmail.com)
    - Password: "password123" hashed with werkzeug's

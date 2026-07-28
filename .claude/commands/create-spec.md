@@ -1,4 +1,3 @@
-
 ---
 description: Create a spec file and feature branch for the next Spendly step
 argument-hint: "Step number and feature name e.g. 2 registration"

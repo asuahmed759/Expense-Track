@@ -24,6 +24,7 @@ DEV_ONLY_SECRET_KEY = "spendly-dev-only-insecure-secret-key-do-not-use-in-prod"
 app.secret_key = os.environ.get("SPENDLY_SECRET_KEY", DEV_ONLY_SECRET_KEY)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 # ------------------------------------------------------------------ #
@@ -122,14 +123,51 @@ def _member_since(created_at):
     return dt.strftime("%B %Y")
 
 
-def _build_transaction_history(user_id):
+def _parse_filter_dates(args):
+    """Parse and validate start_date/end_date query params.
+
+    Returns (start_date, end_date, error) where start_date/end_date are the
+    validated 'YYYY-MM-DD' strings (or None if absent), and error is a
+    user-facing message (or None). On any validation failure, both dates are
+    returned as None so callers fall back to unfiltered, all-time data.
+    """
+    start_raw = (args.get("start_date") or "").strip()
+    end_raw = (args.get("end_date") or "").strip()
+
+    if not start_raw and not end_raw:
+        return None, None, None
+
+    def _valid(value):
+        if not value:
+            return True
+        if not DATE_RE.match(value):
+            return False
+        try:
+            datetime.strptime(value, "%Y-%m-%d")
+        except ValueError:
+            return False
+        return True
+
+    if not _valid(start_raw) or not _valid(end_raw):
+        return None, None, "Invalid date format. Please use YYYY-MM-DD."
+
+    start_date = start_raw or None
+    end_date = end_raw or None
+
+    if start_date and end_date and start_date > end_date:
+        return None, None, "Start date must be before end date."
+
+    return start_date, end_date, None
+
+
+def _build_transaction_history(user_id, start_date=None, end_date=None):
     """Return the list of dicts for the transaction-history table.
 
     Owned by subagent 1 (transaction history). Must return a list of dicts, each with:
       date (str), description (str), category (str), amount (str, via format_currency)
     Source: database.queries.get_recent_transactions(user_id).
     """
-    rows = get_recent_transactions(user_id)
+    rows = get_recent_transactions(user_id, start_date=start_date, end_date=end_date)
     return [
         {
             "date": row["date"],
@@ -141,7 +179,7 @@ def _build_transaction_history(user_id):
     ]
 
 
-def _build_summary_stats(user_id):
+def _build_summary_stats(user_id, start_date=None, end_date=None):
     """Return the dict for the summary-stats row.
 
     Owned by subagent 2 (summary stats). Must return a dict with:
@@ -149,7 +187,7 @@ def _build_summary_stats(user_id):
       top_category (str, "—" if the user has no expenses)
     Source: database.queries.get_summary_stats(user_id).
     """
-    stats = get_summary_stats(user_id)
+    stats = get_summary_stats(user_id, start_date=start_date, end_date=end_date)
     return {
         "total_spent": format_currency(stats["total_spent"]),
         "transaction_count": stats["transaction_count"],
@@ -157,7 +195,7 @@ def _build_summary_stats(user_id):
     }
 
 
-def _build_category_breakdown(user_id):
+def _build_category_breakdown(user_id, start_date=None, end_date=None):
     """Return the list of dicts for the category-breakdown bars.
 
     Owned by subagent 3 (category breakdown). Must return a list of dicts, each with:
@@ -166,7 +204,7 @@ def _build_category_breakdown(user_id):
       lowercased — matches the existing cat-badge-*/cat-bar-* CSS classes)
     Source: database.queries.get_category_breakdown(user_id).
     """
-    breakdown = get_category_breakdown(user_id)
+    breakdown = get_category_breakdown(user_id, start_date=start_date, end_date=end_date)
     if not breakdown:
         return []
 
@@ -196,9 +234,11 @@ def profile():
         "member_since": _member_since(user_row["created_at"]),
     }
 
-    stats = _build_summary_stats(user_id)
-    transactions = _build_transaction_history(user_id)
-    categories = _build_category_breakdown(user_id)
+    start_date, end_date, filter_error = _parse_filter_dates(request.args)
+
+    stats = _build_summary_stats(user_id, start_date=start_date, end_date=end_date)
+    transactions = _build_transaction_history(user_id, start_date=start_date, end_date=end_date)
+    categories = _build_category_breakdown(user_id, start_date=start_date, end_date=end_date)
 
     return render_template(
         "profile.html",
@@ -206,6 +246,9 @@ def profile():
         stats=stats,
         transactions=transactions,
         categories=categories,
+        filter_error=filter_error,
+        start_date=start_date or "",
+        end_date=end_date or "",
     )
 
 
