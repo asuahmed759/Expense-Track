@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="analytics-page">
+    <img class="analytics-orb analytics-orb-top" src="{{ url_for('static', filename='img/analytics/bg-orb-top.svg') }}" alt="" aria-hidden="true">
+    <img class="analytics-orb analytics-orb-bottom" src="{{ url_for('static', filename='img/analytics/bg-orb-bottom.svg') }}" alt="" aria-hidden="true">
+
+    <div class="analytics-card">
+        <img class="analytics-card-accent analytics-card-accent-tr" src="{{ url_for('static', filename='img/analytics/card-accent-top-right.svg') }}" alt="" aria-hidden="true">
+        <img class="analytics-card-accent analytics-card-accent-bl" src="{{ url_for('static', filename='img/analytics/card-accent-bottom-left.svg') }}" alt="" aria-hidden="true">
+
+        <div class="analytics-card-content">
+            <div class="analytics-icon">
+                <img src="{{ url_for('static', filename='img/analytics/clock.svg') }}" width="32" height="32" alt="">
+            </div>
+
+            <span class="analytics-badge">Coming Soon</span>
+
+            <div class="analytics-text-stack">
+                <h1 class="analytics-title">Advanced Analytics</h1>
+                <p class="analytics-desc">We're working on powerful insights and visualizations to help you understand your spending patterns better.</p>
+            </div>
+
+            <img class="analytics-dots" src="{{ url_for('static', filename='img/analytics/pagination-dots.svg') }}" width="35" height="7" alt="" aria-hidden="true">
+
+            <p class="analytics-footer">We're crafting something special</p>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

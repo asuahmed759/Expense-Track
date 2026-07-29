@@ -20,6 +20,8 @@
             </a>
             <div class="nav-links">
                 {% if session.get("user_id") %}
+                <a href="{{ url_for('analytics') }}" class="{{ 'active' if request.endpoint == 'analytics' else '' }}">Analytics</a>
+                <a href="{{ url_for('add_expense') }}" class="{{ 'active' if request.endpoint == 'add_expense' else '' }}">Add Expense</a>
                 <a href="{{ url_for('profile') }}">Profile</a>
                 <a href="{{ url_for('logout') }}" class="nav-cta">Logout</a>
                 {% else %}
