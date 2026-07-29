@@ -6,7 +6,15 @@ from flask import Flask, redirect, render_template, request, session, url_for
 
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    CATEGORIES,
+    add_expense as db_add_expense,
+    create_user,
+    get_db,
+    get_user_by_email,
+    init_db,
+    seed_db,
+)
 from database.queries import (
     get_category_breakdown,
     get_recent_transactions,
@@ -160,6 +168,41 @@ def _parse_filter_dates(args):
     return start_date, end_date, None
 
 
+def _parse_expense_form(form):
+    """Parse and validate the add-expense form.
+
+    Returns (amount, category, date, description, error) where
+    amount/category/date are validated values (or None if invalid) and
+    description is always the stripped raw value, so callers can repopulate
+    the form on failure. error is a user-facing message, or None on success.
+    """
+    amount_raw = (form.get("amount") or "").strip()
+    category = (form.get("category") or "").strip()
+    date_raw = (form.get("date") or "").strip()
+    description = (form.get("description") or "").strip()
+
+    try:
+        amount = float(amount_raw)
+    except ValueError:
+        return None, None, None, description, "Please enter a valid amount."
+
+    if amount <= 0:
+        return None, None, None, description, "Amount must be greater than zero."
+
+    if category not in CATEGORIES:
+        return None, None, None, description, "Please choose a valid category."
+
+    if not DATE_RE.match(date_raw):
+        return None, None, None, description, "Invalid date format. Please use YYYY-MM-DD."
+
+    try:
+        datetime.strptime(date_raw, "%Y-%m-%d")
+    except ValueError:
+        return None, None, None, description, "Invalid date format. Please use YYYY-MM-DD."
+
+    return amount, category, date_raw, description, None
+
+
 def _build_transaction_history(user_id, start_date=None, end_date=None):
     """Return the list of dicts for the transaction-history table.
 
@@ -259,19 +302,43 @@ def analytics():
     return render_template("analytics.html")
 
 
-@app.route("/expenses/add")
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template(
+            "add_expense.html",
+            categories=CATEGORIES,
+            date=datetime.now().strftime("%Y-%m-%d"),
+        )
+
+    amount, category, date, description, error = _parse_expense_form(request.form)
+
+    if error:
+        return render_template(
+            "add_expense.html",
+            categories=CATEGORIES,
+            error=error,
+            amount=request.form.get("amount", ""),
+            category=request.form.get("category", ""),
+            date=request.form.get("date", ""),
+            description=description,
+        )
+
+    db_add_expense(session["user_id"], amount, category, date, description or None)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    return "Edit expense — coming in Step 10"
 
 
 @app.route("/expenses/<int:id>/delete")
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    return "Delete expense — coming in Step 11"
 
 
 if __name__ == "__main__":
