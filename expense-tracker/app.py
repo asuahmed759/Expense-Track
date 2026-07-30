@@ -2,7 +2,7 @@ import os
 import re
 from datetime import datetime
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, session, url_for
 
 from werkzeug.security import check_password_hash
 
@@ -14,9 +14,11 @@ from database.db import (
     get_user_by_email,
     init_db,
     seed_db,
+    update_expense as db_update_expense,
 )
 from database.queries import (
     get_category_breakdown,
+    get_expense_by_id,
     get_recent_transactions,
     get_summary_stats,
     get_user_by_id,
@@ -213,6 +215,7 @@ def _build_transaction_history(user_id, start_date=None, end_date=None):
     rows = get_recent_transactions(user_id, start_date=start_date, end_date=end_date)
     return [
         {
+            "id": row["id"],
             "date": row["date"],
             "description": row["description"],
             "category": row["category"],
@@ -331,9 +334,42 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 10"
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    expense = get_expense_by_id(id)
+    if expense is None or expense["user_id"] != session["user_id"]:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template(
+            "edit_expense.html",
+            categories=CATEGORIES,
+            expense=expense,
+            amount=expense["amount"],
+            category=expense["category"],
+            date=expense["date"],
+            description=expense["description"],
+        )
+
+    amount, category, date, description, error = _parse_expense_form(request.form)
+
+    if error:
+        return render_template(
+            "edit_expense.html",
+            categories=CATEGORIES,
+            expense=expense,
+            error=error,
+            amount=request.form.get("amount", ""),
+            category=request.form.get("category", ""),
+            date=request.form.get("date", ""),
+            description=description,
+        )
+
+    db_update_expense(id, session["user_id"], amount, category, date, description or None)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")

@@ -77,7 +77,7 @@ def test_build_transaction_history_formats_for_template(app):
 
     assert len(transactions) == 8
     first = transactions[0]
-    assert set(first.keys()) == {"date", "description", "category", "amount"}
+    assert set(first.keys()) == {"id", "date", "description", "category", "amount"}
     assert first["description"] == "Restaurant dinner"
     assert first["category"] == "Food"
     assert first["amount"] == "$32.40"

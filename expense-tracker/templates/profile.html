@@ -62,6 +62,7 @@
                             <th>Description</th>
                             <th>Category</th>
                             <th>Amount</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -71,10 +72,11 @@
                             <td>{{ tx.description }}</td>
                             <td><span class="cat-badge cat-badge-{{ tx.category|lower }}">{{ tx.category }}</span></td>
                             <td class="data-table-amount">{{ tx.amount }}</td>
+                            <td><a href="{{ url_for('edit_expense', id=tx.id) }}" class="btn-ghost">Edit</a></td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="4">No transactions yet</td>
+                            <td colspan="5">No transactions yet</td>
                         </tr>
                         {% endfor %}
                     </tbody>

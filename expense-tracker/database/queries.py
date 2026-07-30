@@ -12,6 +12,22 @@ def get_user_by_id(user_id):
     return user
 
 
+def get_expense_by_id(expense_id):
+    """Return the expenses row for expense_id (sqlite3.Row) or None if it doesn't exist.
+
+    Callers are responsible for checking row["user_id"] against the current
+    session before using it — ownership is an app-layer check, not baked
+    into this read helper (same pattern as get_user_by_id).
+    """
+    conn = get_db()
+    expense = conn.execute(
+        "SELECT * FROM expenses WHERE id = ?",
+        (expense_id,),
+    ).fetchone()
+    conn.close()
+    return expense
+
+
 def _date_filter_clause(start_date, end_date):
     """Return (sql_fragment, params) for an optional inclusive date filter.
 
