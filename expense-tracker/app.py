@@ -14,6 +14,7 @@ from database.db import (
     get_user_by_email,
     init_db,
     seed_db,
+    delete_expense as db_delete_expense,
     update_expense as db_update_expense,
 )
 from database.queries import (
@@ -372,13 +373,22 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 11"
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
 
+    expense = get_expense_by_id(id)
+    if expense is None or expense["user_id"] != session["user_id"]:
+        abort(404)
+
+    db_delete_expense(id, session["user_id"])
+    return redirect(url_for("profile"))
+
+
+with app.app_context():
+    init_db()
+    seed_db()
 
 if __name__ == "__main__":
-    with app.app_context():
-        init_db()
-        seed_db()
     app.run(debug=True, port=5001)

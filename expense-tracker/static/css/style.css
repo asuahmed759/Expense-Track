@@ -350,6 +350,17 @@ a { color: inherit; text-decoration: none; }
     color: var(--ink);
 }
 
+.btn-danger {
+    color: var(--danger);
+    border-color: var(--danger-light);
+}
+
+.btn-danger:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-light);
+}
+
 /* ------------------------------------------------------------------ */
 /* Features section                                                    */
 /* ------------------------------------------------------------------ */
@@ -722,6 +733,17 @@ a { color: inherit; text-decoration: none; }
     color: var(--ink);
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+
+.data-table-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.inline-form {
+    display: inline-flex;
+    margin: 0;
 }
 
 .cat-badge {
