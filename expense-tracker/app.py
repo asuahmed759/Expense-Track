@@ -386,8 +386,9 @@ def delete_expense(id):
     return redirect(url_for("profile"))
 
 
+with app.app_context():
+    init_db()
+    seed_db()
+
 if __name__ == "__main__":
-    with app.app_context():
-        init_db()
-        seed_db()
     app.run(debug=True, port=5001)
